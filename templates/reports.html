@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Reports — STMS{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Reports</li>{% endblock %}
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-4"><div class="stat-card stat-green"><div class="stat-icon"><i class="bi bi-tree-fill"></i></div><div class="stat-body"><div class="stat-value">{{ total_trees }}</div><div class="stat-label">Total Trees</div></div></div></div>
+  <div class="col-md-4"><div class="stat-card stat-teal"><div class="stat-icon"><i class="bi bi-tools"></i></div><div class="stat-body"><div class="stat-value">{{ total_maintenance }}</div><div class="stat-label">Maintenance Activities</div></div></div></div>
+  <div class="col-md-4"><div class="stat-card stat-orange"><div class="stat-icon"><i class="bi bi-bar-chart-fill"></i></div><div class="stat-body"><div class="stat-value">{{ (total_maintenance/total_trees)|round(1) if total_trees > 0 else 0 }}</div><div class="stat-label">Avg Maintenance/Tree</div></div></div></div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-xl-6"><div class="card-dark"><div class="card-dark-header"><h5 class="card-dark-title">Health Distribution</h5></div><div style="padding:20px"><canvas id="hC" height="220"></canvas></div></div></div>
+  <div class="col-xl-6"><div class="card-dark"><div class="card-dark-header"><h5 class="card-dark-title">Top Species</h5></div><div style="padding:20px"><canvas id="sC" height="220"></canvas></div></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-8"><div class="card-dark"><div class="card-dark-header"><h5 class="card-dark-title">Monthly Tree Registrations</h5></div><div style="padding:20px"><canvas id="mC" height="100"></canvas></div></div></div>
+  <div class="col-xl-4"><div class="card-dark"><div class="card-dark-header"><h5 class="card-dark-title">Maintenance Types</h5></div><div style="padding:20px"><canvas id="mtC" height="220"></canvas></div></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const cd={{ chart_data|safe }};
+const P=['#34c759','#ff9f0a','#ff3b30','#0a84ff','#bf5af2','#30d158','#ffd60a','#636366'];
+const opts={plugins:{legend:{labels:{color:'#a8a8b3'}},tooltip:{backgroundColor:'#1e1e2e',borderColor:'#2a2a4a',borderWidth:1,titleColor:'#fff',bodyColor:'#a8a8b3'}},scales:{x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#a8a8b3'}},y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#a8a8b3'},beginAtZero:true}}};
+new Chart(document.getElementById('hC'),{type:'pie',data:{labels:cd.health.labels.length?cd.health.labels:['Healthy'],datasets:[{data:cd.health.values.length?cd.health.values:[1],backgroundColor:['#34c759','#ff9f0a','#ff3b30','#636366'],borderColor:'#0d0d1a',borderWidth:3}]},options:{responsive:true,plugins:opts.plugins}});
+new Chart(document.getElementById('sC'),{type:'bar',data:{labels:cd.species.labels.length?cd.species.labels:['None'],datasets:[{label:'Count',data:cd.species.values.length?cd.species.values:[0],backgroundColor:P,borderRadius:6,borderSkipped:false}]},options:{responsive:true,...opts,plugins:{...opts.plugins,legend:{display:false}}}});
+const g=document.getElementById('mC').getContext('2d').createLinearGradient(0,0,0,200);g.addColorStop(0,'#34c759');g.addColorStop(1,'#0a84ff');
+new Chart(document.getElementById('mC'),{type:'bar',data:{labels:cd.monthly.labels.length?cd.monthly.labels:['No data'],datasets:[{label:'Added',data:cd.monthly.values.length?cd.monthly.values:[0],backgroundColor:g,borderRadius:8,borderSkipped:false}]},options:{responsive:true,...opts}});
+new Chart(document.getElementById('mtC'),{type:'doughnut',data:{labels:cd.maintenance.labels.length?cd.maintenance.labels:['None'],datasets:[{data:cd.maintenance.values.length?cd.maintenance.values:[1],backgroundColor:P,borderColor:'#0d0d1a',borderWidth:3,hoverOffset:6}]},options:{responsive:true,cutout:'60%',plugins:opts.plugins}});
+</script>
+{% endblock %}

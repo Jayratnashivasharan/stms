@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Users — STMS{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Users</li>{% endblock %}
+{% block content %}
+<div class="page-toolbar mb-4">
+  <span class="text-muted">Total: <strong>{{ users|length }}</strong> users</span>
+  <button class="btn-add-tree" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-person-plus"></i> Add User</button>
+</div>
+<div class="card-dark">
+  <div class="card-dark-header"><div><h5 class="card-dark-title">All Users</h5><p class="card-dark-sub">Manage system access</p></div></div>
+  <div class="table-responsive">
+    <table class="table-dark-custom">
+      <thead><tr><th>User</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr id="ur-{{ u.id }}">
+          <td><div class="user-table-cell"><div class="user-avatar-sm">{{ (u.full_name or u.username)[0].upper() }}</div><span class="fw-500">{{ u.full_name or '—' }}</span></div></td>
+          <td><code class="username-code">{{ u.username }}</code></td>
+          <td>{{ u.email }}</td>
+          <td><span class="role-badge role-{{ u.role }}"><i class="bi bi-{{ 'shield-check' if u.role=='admin' else 'person-badge' }} me-1"></i>{{ u.role.title() }}</span></td>
+          <td><span class="status-badge {% if u.is_active %}status-active{% else %}status-inactive{% endif %}" id="sb-{{ u.id }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td><div class="action-btns">{% if u.id != session.get('user_id') %}<button onclick="toggleUser({{ u.id }})" class="btn-icon-sm btn-icon-blue" id="tb-{{ u.id }}" title="Toggle"><i class="bi bi-{{ 'pause-circle' if u.is_active else 'play-circle' }}"></i></button><button onclick="deleteUser({{ u.id }},'{{ u.full_name }}')" class="btn-icon-sm btn-icon-red"><i class="bi bi-trash"></i></button>{% else %}<span class="text-muted small">You</span>{% endif %}</div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="modal fade" id="addUserModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-dark">
+      <div class="modal-header modal-header-dark"><h5 class="modal-title"><i class="bi bi-person-plus me-2 text-green"></i>Add User</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="uAlert"></div>
+        <div class="row g-3">
+          <div class="col-md-6"><div class="form-group-dark"><label>Full Name</label><input type="text" id="nFn" class="input-dark" placeholder="Ahmad Farouk"></div></div>
+          <div class="col-md-6"><div class="form-group-dark"><label>Username</label><input type="text" id="nUn" class="input-dark" placeholder="ahmad.farouk"></div></div>
+          <div class="col-12"><div class="form-group-dark"><label>Email</label><input type="email" id="nEm" class="input-dark" placeholder="user@stms.edu"></div></div>
+          <div class="col-md-6"><div class="form-group-dark"><label>Password</label><input type="password" id="nPw" class="input-dark"></div></div>
+          <div class="col-md-6"><div class="form-group-dark"><label>Role</label><select id="nRl" class="select-dark"><option value="officer">Officer</option><option value="admin">Admin</option></select></div></div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-dark"><button type="button" class="btn-outline-sm" data-bs-dismiss="modal">Cancel</button><button onclick="addUser()" class="btn-primary-sm">Create</button></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function addUser(){
+  const f=new FormData();
+  f.append('full_name',document.getElementById('nFn').value);
+  f.append('username',document.getElementById('nUn').value);
+  f.append('email',document.getElementById('nEm').value);
+  f.append('password',document.getElementById('nPw').value);
+  f.append('role',document.getElementById('nRl').value);
+  fetch('/users/add',{method:'POST',body:f}).then(r=>r.json()).then(d=>{
+    if(d.success){showToast(d.message,'success');bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();setTimeout(()=>location.reload(),800);}
+    else{document.getElementById('uAlert').innerHTML=`<div class="alert alert-danger py-2">${d.message}</div>`;}
+  });
+}
+function toggleUser(id){
+  fetch(`/users/toggle/${id}`,{method:'POST'}).then(r=>r.json()).then(d=>{
+    if(d.success){showToast(d.message,'success');
+      const b=document.getElementById(`sb-${id}`),t=document.getElementById(`tb-${id}`);
+      b.className=`status-badge ${d.is_active?'status-active':'status-inactive'}`;b.textContent=d.is_active?'Active':'Inactive';
+      t.innerHTML=`<i class="bi bi-${d.is_active?'pause':'play'}-circle"></i>`;
+    }
+  });
+}
+function deleteUser(id,name){
+  if(!confirm(`Delete "${name}"?`))return;
+  fetch(`/users/delete/${id}`,{method:'POST'}).then(r=>r.json()).then(d=>{if(d.success){showToast(d.message,'success');document.getElementById(`ur-${id}`)?.remove();}});
+}
+</script>
+{% endblock %}

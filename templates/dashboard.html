@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — STMS{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Dashboard</li>{% endblock %}
+{% block content %}
+<!-- Stats -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-green">
+      <div class="stat-icon"><i class="bi bi-tree-fill"></i></div>
+      <div class="stat-body"><div class="stat-value" data-count="{{ total }}">{{ total }}</div><div class="stat-label">Total Trees</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-teal">
+      <div class="stat-icon"><i class="bi bi-heart-pulse-fill"></i></div>
+      <div class="stat-body"><div class="stat-value" data-count="{{ healthy }}">{{ healthy }}</div><div class="stat-label">Healthy Trees</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-orange">
+      <div class="stat-icon"><i class="bi bi-tools"></i></div>
+      <div class="stat-body"><div class="stat-value" data-count="{{ maint_total }}">{{ maint_total }}</div><div class="stat-label">Maintenance Records</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-red">
+      <div class="stat-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div class="stat-body"><div class="stat-value" data-count="{{ critical }}">{{ critical }}</div><div class="stat-label">Critical Trees</div></div>
+    </div>
+  </div>
+</div>
+<!-- Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="card-dark">
+      <div class="card-dark-header">
+        <div><h5 class="card-dark-title">Tree Additions Over Time</h5><p class="card-dark-sub">Monthly growth</p></div>
+        <a href="{{ url_for('reports') }}" class="btn-outline-small">Full Report</a>
+      </div>
+      <div style="padding:20px"><canvas id="monthlyChart" height="100"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-dark">
+      <div class="card-dark-header"><div><h5 class="card-dark-title">Health Distribution</h5><p class="card-dark-sub">All trees</p></div></div>
+      <div style="padding:20px"><canvas id="healthChart" height="200"></canvas></div>
+      <div class="chart-legend">
+        <div class="legend-item"><span class="dot dot-green"></span>Healthy</div>
+        <div class="legend-item"><span class="dot dot-orange"></span>Moderate</div>
+        <div class="legend-item"><span class="dot dot-red"></span>Critical</div>
+        <div class="legend-item"><span class="dot dot-gray"></span>Dead</div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Recent tables -->
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card-dark">
+      <div class="card-dark-header">
+        <div><h5 class="card-dark-title">Recent Trees</h5><p class="card-dark-sub">Latest entries</p></div>
+        <a href="{{ url_for('tree_list') }}" class="btn-outline-small">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table-dark-custom">
+          <thead><tr><th>Code</th><th>Name</th><th>Location</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for t in recent_trees %}
+            <tr>
+              <td><span class="code-badge">{{ t.tree_code }}</span></td>
+              <td><div class="tree-name-cell"><div class="tree-icon-sm"><i class="bi bi-tree-fill"></i></div><div><div class="fw-500">{{ t.common_name }}</div><small class="text-muted fst-italic">{{ t.scientific_name or '—' }}</small></div></div></td>
+              <td><small>{{ t.location[:30] }}{% if t.location|length > 30 %}…{% endif %}</small></td>
+              <td><span class="health-badge health-{{ t.health_status.lower() }}">{{ t.health_status }}</span></td>
+              <td><a href="{{ url_for('tree_detail', tree_id=t.id) }}" class="btn-icon-sm"><i class="bi bi-eye"></i></a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty-state"><p>No trees yet</p></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card-dark">
+      <div class="card-dark-header">
+        <div><h5 class="card-dark-title">Recent Maintenance</h5><p class="card-dark-sub">Latest activity</p></div>
+        <a href="{{ url_for('maintenance_list') }}" class="btn-outline-small">View All</a>
+      </div>
+      <div class="maintenance-feed">
+        {% for r in recent_maint %}
+        <div class="feed-item">
+          <div class="feed-icon"><i class="bi bi-wrench-adjustable"></i></div>
+          <div class="feed-body">
+            <div class="feed-title">{{ r.maintenance_type }}</div>
+            <div class="feed-sub">{{ r.tree.tree_code if r.tree else 'N/A' }} &bull; {{ r.performed_date.strftime('%d %b %Y') if r.performed_date else '—' }}</div>
+          </div>
+          <span class="health-badge health-{{ (r.health_after or 'healthy').lower() }}">{{ r.health_after or '—' }}</span>
+        </div>
+        {% else %}
+        <div class="text-center py-4" style="color:var(--text-muted)">No records yet</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const hd = {{ health_data|safe }};
+const md = {{ monthly_data|safe }};
+document.querySelectorAll('.stat-value[data-count]').forEach(el => {
+  const t = parseInt(el.dataset.count); let c = 0;
+  const s = Math.max(1, Math.floor(t/40));
+  const i = setInterval(() => { c = Math.min(c+s, t); el.textContent = c; if(c>=t) clearInterval(i); }, 30);
+});
+const healthCtx = document.getElementById('healthChart').getContext('2d');
+new Chart(healthCtx, { type:'doughnut', data: { labels:hd.labels, datasets:[{ data:hd.values, backgroundColor:['#34c759','#ff9f0a','#ff3b30','#636366'], borderColor:'transparent', hoverOffset:8 }] }, options:{ responsive:true, cutout:'70%', plugins:{ legend:{display:false} } } });
+const monthCtx = document.getElementById('monthlyChart').getContext('2d');
+const g = monthCtx.createLinearGradient(0,0,0,250); g.addColorStop(0,'rgba(52,199,89,0.4)'); g.addColorStop(1,'rgba(52,199,89,0.02)');
+new Chart(monthCtx, { type:'line', data:{ labels:md.labels.length?md.labels:['Jan','Feb','Mar'], datasets:[{ label:'Trees Added', data:md.values.length?md.values:[1,2,1], fill:true, backgroundColor:g, borderColor:'#34c759', borderWidth:2.5, pointBackgroundColor:'#34c759', tension:0.4 }] }, options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#a8a8b3'}}, y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#a8a8b3'},beginAtZero:true} } } });
+</script>
+{% endblock %}

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#0d0d1a">
+  <title>{{ tree.common_name }} — Smart Tree System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #0d0d1a;
+      color: #f0f0f8;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* ── Hero banner ── */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0d2a10 0%, #091a0d 50%, #050d07 100%);
+    }
+    .hero img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0.75;
+    }
+    .hero-placeholder {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0d2a10, #091a0d);
+    }
+    .hero-placeholder i {
+      font-size: 7rem;
+      color: rgba(52,199,89,0.15);
+    }
+    /* gradient overlay on hero */
+    .hero::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom,
+        rgba(13,13,26,0)   0%,
+        rgba(13,13,26,0.3) 50%,
+        rgba(13,13,26,0.95)100%);
+    }
+    .hero-badges {
+      position: absolute;
+      bottom: 16px; left: 16px; right: 16px;
+      display: flex; gap: 8px; flex-wrap: wrap;
+      z-index: 2;
+    }
+    .code-pill {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(52,199,89,0.5);
+      color: #34c759;
+      padding: 5px 14px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      backdrop-filter: blur(6px);
+    }
+    .health-pill {
+      padding: 5px 14px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .hp-healthy  { background: rgba(52,199,89,0.2);  color: #34c759; border: 1px solid rgba(52,199,89,0.4); }
+    .hp-moderate { background: rgba(255,159,10,0.2); color: #ff9f0a; border: 1px solid rgba(255,159,10,0.4); }
+    .hp-critical { background: rgba(255,59,48,0.2);  color: #ff3b30; border: 1px solid rgba(255,59,48,0.4); }
+    .hp-dead     { background: rgba(99,99,102,0.2);  color: #aaa;    border: 1px solid rgba(99,99,102,0.4); }
+
+    /* ── Container ── */
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ── Tree Name Section ── */
+    .name-section {
+      padding: 20px 0 10px;
+    }
+    .tree-common-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #f0f0f8;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .tree-sci-name {
+      font-size: 0.95rem;
+      color: #a8a8b3;
+      font-style: italic;
+      margin-bottom: 12px;
+    }
+    .tree-location {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      color: #34c759;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .tree-location i { flex-shrink: 0; margin-top: 2px; }
+
+    /* ── Stats Grid ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .stat-box {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #34c759, #30d158);
+      opacity: 0.4;
+    }
+    .stat-icon-bg {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: rgba(52,199,89,0.1);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 10px;
+      font-size: 1rem;
+      color: #34c759;
+    }
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #f0f0f8;
+      line-height: 1;
+    }
+    .stat-unit {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: #a8a8b3;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: #6a6a8a;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Info Card ── */
+    .info-card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .info-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #2a2a4a;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #f0f0f8;
+    }
+    .info-card-header i {
+      width: 32px; height: 32px;
+      background: rgba(52,199,89,0.12);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: #34c759;
+      font-size: 0.9rem;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(42,42,74,0.6);
+      font-size: 0.875rem;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #6a6a8a; }
+    .info-value { color: #f0f0f8; font-weight: 500; text-align: right; max-width: 60%; }
+    .info-value.green { color: #34c759; }
+    .info-value.orange { color: #ff9f0a; }
+    .info-value.red   { color: #ff3b30; }
+
+    /* ── Condition Notes ── */
+    .notes-block {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-left: 3px solid #34c759;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .notes-label {
+      font-size: 0.7rem;
+      color: #34c759;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .notes-text {
+      font-size: 0.875rem;
+      color: #c0c0d0;
+      line-height: 1.6;
+    }
+
+    /* ── Maintenance Timeline ── */
+    .timeline { padding: 4px 0; }
+    .tl-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(42,42,74,0.6);
+    }
+    .tl-item:last-child { border-bottom: none; }
+    .tl-dot-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .tl-dot {
+      width: 12px; height: 12px;
+      background: #34c759;
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(52,199,89,0.5);
+      margin-top: 3px;
+    }
+    .tl-line {
+      width: 2px;
+      flex: 1;
+      background: rgba(52,199,89,0.15);
+      margin-top: 4px;
+    }
+    .tl-body { flex: 1; }
+    .tl-type {
+      font-weight: 600;
+      color: #f0f0f8;
+      font-size: 0.875rem;
+    }
+    .tl-meta {
+      font-size: 0.75rem;
+      color: #6a6a8a;
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .tl-health-badge {
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .tl-desc {
+      font-size: 0.82rem;
+      color: #a8a8b3;
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+    .tl-image {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    /* ── No maintenance ── */
+    .no-maint {
+      padding: 28px 16px;
+      text-align: center;
+      color: #6a6a8a;
+      font-size: 0.85rem;
+    }
+    .no-maint i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.4; }
+
+    /* ── Footer ── */
+    .pub-footer {
+      text-align: center;
+      padding: 24px 16px 8px;
+      border-top: 1px solid #1a1a2e;
+      color: #4a4a6a;
+      font-size: 0.78rem;
+      line-height: 1.8;
+    }
+    .pub-footer .stms-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #34c759;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+
+    /* ── Top nav bar ── */
+    .pub-topbar {
+      background: rgba(13,13,26,0.9);
+      backdrop-filter: blur(10px);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid #1a1a2e;
+    }
+    .pub-topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #34c759;
+    }
+    .pub-topbar-brand i { font-size: 1.1rem; }
+    .pub-topbar-tag {
+      font-size: 0.7rem;
+      background: rgba(52,199,89,0.12);
+      border: 1px solid rgba(52,199,89,0.3);
+      color: #34c759;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    /* ── Responsive ── */
+    @media (min-width: 480px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="pub-topbar">
+  <div class="pub-topbar-brand">
+    <i class="bi bi-tree-fill"></i> STMS
+  </div>
+  <span class="pub-topbar-tag"><i class="bi bi-qr-code me-1"></i>QR Scan</span>
+</div>
+
+<!-- Hero image -->
+<div class="hero">
+  {% if tree.image_path %}
+    <img src="{{ url_for('static', filename=tree.image_path) }}" alt="{{ tree.common_name }}">
+  {% else %}
+    <div class="hero-placeholder"><i class="bi bi-tree-fill"></i></div>
+  {% endif %}
+  <div class="hero-badges">
+    <span class="code-pill">{{ tree.tree_code }}</span>
+    <span class="health-pill hp-{{ tree.health_status.lower() }}">
+      {% if tree.health_status == 'Healthy' %}🟢
+      {% elif tree.health_status == 'Moderate' %}🟡
+      {% elif tree.health_status == 'Critical' %}🔴
+      {% else %}⚫{% endif %}
+      {{ tree.health_status }}
+    </span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Tree Name -->
+  <div class="name-section">
+    <h1 class="tree-common-name">{{ tree.common_name }}</h1>
+    <p class="tree-sci-name">{{ tree.scientific_name or 'Scientific name not recorded' }}</p>
+    <div class="tree-location">
+      <i class="bi bi-geo-alt-fill"></i>
+      <span>{{ tree.location }}</span>
+    </div>
+  </div>
+
+  <!-- Stats grid -->
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-icon-bg"><i class="bi bi-arrows-vertical"></i></div>
+      <div class="stat-value">{{ tree.height_m or '—' }}<span class="stat-unit"> m</span></div>
+      <div class="stat-label">Height</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-icon-bg"><i class="bi bi-circle"></i></div>
+      <div class="stat-value">{{ tree.diameter_cm or '—' }}<span class="stat-unit"> cm</span></div>
+      <div class="stat-label">Diameter</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-icon-bg"><i class="bi bi-hourglass-split"></i></div>
+      <div class="stat-value">{{ tree.age_years or '—' }}<span class="stat-unit"> yr</span></div>
+      <div class="stat-label">Age</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-icon-bg"><i class="bi bi-wrench-adjustable"></i></div>
+      <div class="stat-value">{{ maintenance|length }}</div>
+      <div class="stat-label">Records</div>
+    </div>
+  </div>
+
+  <!-- Botanical Info -->
+  <div class="info-card">
+    <div class="info-card-header">
+      <i class="bi bi-info-circle-fill"></i>
+      Tree Information
+    </div>
+    {% if tree.scientific_name %}
+    <div class="info-row">
+      <span class="info-label">Scientific Name</span>
+      <span class="info-value"><em>{{ tree.scientific_name }}</em></span>
+    </div>
+    {% endif %}
+    {% if tree.species %}
+    <div class="info-row">
+      <span class="info-label">Species Family</span>
+      <span class="info-value">{{ tree.species }}</span>
+    </div>
+    {% endif %}
+    <div class="info-row">
+      <span class="info-label">Tree Code</span>
+      <span class="info-value green">{{ tree.tree_code }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Health Status</span>
+      <span class="info-value
+        {% if tree.health_status == 'Healthy' %}green
+        {% elif tree.health_status == 'Moderate' %}orange
+        {% elif tree.health_status == 'Critical' %}red{% endif %}">
+        {{ tree.health_status }}
+      </span>
+    </div>
+    {% if tree.planted_date %}
+    <div class="info-row">
+      <span class="info-label">Date Planted</span>
+      <span class="info-value">{{ tree.planted_date.strftime('%d %B %Y') }}</span>
+    </div>
+    {% endif %}
+    <div class="info-row">
+      <span class="info-label">Last Updated</span>
+      <span class="info-value">{{ tree.updated_at.strftime('%d %b %Y') }}</span>
+    </div>
+  </div>
+
+  <!-- Measurements -->
+  <div class="info-card">
+    <div class="info-card-header">
+      <i class="bi bi-rulers"></i>
+      Physical Measurements
+    </div>
+    {% if tree.height_m %}
+    <div class="info-row">
+      <span class="info-label">Height</span>
+      <span class="info-value">{{ tree.height_m }} metres</span>
+    </div>
+    {% endif %}
+    {% if tree.diameter_cm %}
+    <div class="info-row">
+      <span class="info-label">Trunk Diameter</span>
+      <span class="info-value">{{ tree.diameter_cm }} cm</span>
+    </div>
+    {% endif %}
+    {% if tree.age_years %}
+    <div class="info-row">
+      <span class="info-label">Estimated Age</span>
+      <span class="info-value">{{ tree.age_years }} years</span>
+    </div>
+    {% endif %}
+    {% if tree.latitude and tree.longitude %}
+    <div class="info-row">
+      <span class="info-label">GPS Coordinates</span>
+      <span class="info-value">{{ "%.4f"|format(tree.latitude) }}, {{ "%.4f"|format(tree.longitude) }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Condition notes -->
+  {% if tree.condition_notes %}
+  <div class="notes-block">
+    <div class="notes-label"><i class="bi bi-clipboard2-text me-1"></i>Condition Notes</div>
+    <div class="notes-text">{{ tree.condition_notes }}</div>
+  </div>
+  {% endif %}
+
+  <!-- Maintenance History -->
+  <div class="info-card">
+    <div class="info-card-header">
+      <i class="bi bi-tools"></i>
+      Maintenance History
+      {% if maintenance %}
+      <span style="margin-left:auto; background:rgba(52,199,89,0.12); color:#34c759;
+                   padding:2px 10px; border-radius:20px; font-size:0.72rem; font-weight:600;">
+        {{ maintenance|length }} records
+      </span>
+      {% endif %}
+    </div>
+
+    {% if maintenance %}
+    <div class="timeline">
+      {% for rec in maintenance %}
+      <div class="tl-item">
+        <div class="tl-dot-col">
+          <div class="tl-dot"></div>
+          {% if not loop.last %}<div class="tl-line"></div>{% endif %}
+        </div>
+        <div class="tl-body">
+          <div class="tl-type">{{ rec.maintenance_type }}</div>
+          <div class="tl-meta">
+            <span><i class="bi bi-calendar3 me-1"></i>{{ rec.performed_date.strftime('%d %b %Y') if rec.performed_date else 'N/A' }}</span>
+            {% if rec.officer %}<span><i class="bi bi-person me-1"></i>{{ rec.officer.full_name }}</span>{% endif %}
+            {% if rec.health_before and rec.health_after %}
+            <span class="tl-health-badge hp-{{ rec.health_before.lower() }}">{{ rec.health_before }}</span>
+            <i class="bi bi-arrow-right" style="font-size:0.7rem; color:#6a6a8a;"></i>
+            <span class="tl-health-badge hp-{{ rec.health_after.lower() }}">{{ rec.health_after }}</span>
+            {% endif %}
+          </div>
+          {% if rec.description %}
+          <div class="tl-desc">{{ rec.description }}</div>
+          {% endif %}
+          {% if rec.image_path %}
+          <img src="{{ url_for('static', filename=rec.image_path) }}" class="tl-image" alt="Maintenance photo">
+          {% endif %}
+          {% if rec.next_maintenance_date %}
+          <div class="tl-meta" style="margin-top:6px;">
+            <span style="color:#ff9f0a;"><i class="bi bi-calendar-check me-1"></i>Next due: {{ rec.next_maintenance_date.strftime('%d %b %Y') }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-maint">
+      <i class="bi bi-clipboard-x"></i>
+      No maintenance records yet
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /container -->
+
+<!-- Footer -->
+<div class="pub-footer">
+  <div><span class="stms-brand"><i class="bi bi-tree-fill"></i> Smart Tree Management System</span></div>
+  <div>University Major Project &bull; QR-Based Tree Monitoring</div>
+  <div>Scanned: {{ tree.tree_code }} &bull; {{ tree.location }}</div>
+</div>
+
+</body>
+</html>

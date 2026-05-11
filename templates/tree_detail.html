@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}{{ tree.common_name }} — STMS{% endblock %}
+{% block page_title %}Tree Details{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('tree_list') }}">Registry</a></li>
+<li class="breadcrumb-item active">{{ tree.tree_code }}</li>
+{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <!-- Left: Profile -->
+  <div class="col-xl-4">
+    <div class="card-dark tree-profile-card mb-4">
+      <div class="tree-profile-header">
+        {% if tree.image_path %}<img src="{{ url_for('static',filename=tree.image_path) }}" class="tree-profile-img" alt="{{ tree.common_name }}">
+        {% else %}<div class="tree-profile-placeholder"><i class="bi bi-tree-fill"></i></div>{% endif %}
+        <div class="tree-profile-overlay">
+          <span class="code-badge-lg">{{ tree.tree_code }}</span>
+          <span class="health-badge health-{{ tree.health_status.lower() }} health-badge-lg">{{ tree.health_status }}</span>
+        </div>
+      </div>
+      <div class="tree-profile-body">
+        <h3 class="tree-profile-name">{{ tree.common_name }}</h3>
+        <p class="tree-profile-sci"><em>{{ tree.scientific_name or 'Scientific name not recorded' }}</em></p>
+        <p class="tree-profile-location"><i class="bi bi-geo-alt-fill me-2 text-green"></i>{{ tree.location }}</p>
+        <div class="tree-stats-grid">
+          <div class="tree-stat"><div class="ts-value">{{ tree.height_m or '—' }}</div><div class="ts-label">Height (m)</div></div>
+          <div class="tree-stat"><div class="ts-value">{{ tree.diameter_cm or '—' }}</div><div class="ts-label">Diam. (cm)</div></div>
+          <div class="tree-stat"><div class="ts-value">{{ tree.age_years or '—' }}</div><div class="ts-label">Age (yr)</div></div>
+          <div class="tree-stat"><div class="ts-value">{{ maintenance|length }}</div><div class="ts-label">Records</div></div>
+        </div>
+        {% if tree.condition_notes %}<div class="tree-notes"><div class="notes-label">Condition Notes</div><p>{{ tree.condition_notes }}</p></div>{% endif %}
+        <div class="tree-meta-info">
+          <div class="meta-row"><span>Species:</span><span>{{ tree.species or '—' }}</span></div>
+          <div class="meta-row"><span>Added:</span><span>{{ tree.created_at.strftime('%d %b %Y') }}</span></div>
+          {% if tree.planted_date %}<div class="meta-row"><span>Planted:</span><span>{{ tree.planted_date.strftime('%d %b %Y') }}</span></div>{% endif %}
+        </div>
+      </div>
+      {% if session.get('role')=='admin' %}
+      <div class="tree-profile-actions">
+        <a href="{{ url_for('edit_tree',tree_id=tree.id) }}" class="btn-primary-sm flex-1"><i class="bi bi-pencil me-1"></i>Edit</a>
+        <a href="{{ url_for('download_qr',tree_id=tree.id) }}" class="btn-outline-sm flex-1"><i class="bi bi-download me-1"></i>QR Code</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- QR Card — THE KEY SECTION -->
+    <div class="card-dark">
+      <div class="card-dark-header">
+        <h5 class="card-dark-title"><i class="bi bi-qr-code me-2 text-green"></i>QR Code</h5>
+      </div>
+      <div class="text-center p-4">
+        {% if tree.qr_code_path %}
+        <img src="{{ url_for('static', filename=tree.qr_code_path) }}"
+             class="qr-display mb-3" alt="QR Code for {{ tree.tree_code }}"
+             id="qrImg">
+        {% else %}
+        <div class="qr-placeholder mb-3" id="qrImg"><i class="bi bi-qr-code"></i></div>
+        {% endif %}
+
+        <!-- Show the actual URL the QR encodes — very helpful for debugging -->
+        <div class="qr-url-box" id="qrUrlBox">
+          <div class="qr-url-label"><i class="bi bi-link-45deg me-1"></i>Scan URL</div>
+          <div class="qr-url-value" id="qrUrlText">{{ qr_url }}</div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-center mt-3 flex-wrap">
+          <a href="{{ url_for('tree_public', tree_id=tree.id) }}" target="_blank" class="btn-primary-sm">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open Public Page
+          </a>
+          <a href="{{ url_for('download_qr', tree_id=tree.id) }}" class="btn-outline-sm">
+            <i class="bi bi-download me-1"></i>Download
+          </a>
+        </div>
+
+        {% if session.get('role')=='admin' %}
+        <div class="mt-3">
+          <button onclick="regenQR({{ tree.id }})" class="btn-outline-sm w-100" id="regenBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Regenerate QR (fix URL)
+          </button>
+        </div>
+        <p class="text-muted" style="font-size:0.72rem; margin-top:8px;">
+          Use this if you changed your server's IP address or hostname.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Maintenance -->
+  <div class="col-xl-8">
+    <div class="card-dark">
+      <div class="card-dark-header">
+        <div><h5 class="card-dark-title">Maintenance History</h5><p class="card-dark-sub">All records for this tree</p></div>
+        <button class="btn-primary-sm" data-bs-toggle="modal" data-bs-target="#addMaintModal">
+          <i class="bi bi-plus-lg me-1"></i>Add Record
+        </button>
+      </div>
+      {% if maintenance %}
+      <div class="maintenance-timeline">
+        {% for r in maintenance %}
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div>
+                <span class="timeline-type">{{ r.maintenance_type }}</span>
+                <span class="timeline-date">{{ r.performed_date.strftime('%d %B %Y') if r.performed_date else 'N/A' }}</span>
+              </div>
+              {% if r.health_before and r.health_after %}
+              <div class="d-flex gap-2 align-items-center">
+                <span class="health-badge health-{{ r.health_before.lower() }}">{{ r.health_before }}</span>
+                <i class="bi bi-arrow-right text-muted"></i>
+                <span class="health-badge health-{{ r.health_after.lower() }}">{{ r.health_after }}</span>
+              </div>
+              {% endif %}
+            </div>
+            {% if r.description %}<p class="timeline-desc">{{ r.description }}</p>{% endif %}
+            {% if r.image_path %}<img src="{{ url_for('static',filename=r.image_path) }}" class="timeline-img" alt="Maintenance">{% endif %}
+            <div class="timeline-footer">
+              <span><i class="bi bi-person me-1"></i>{{ r.officer.full_name if r.officer else 'N/A' }}</span>
+              {% if r.next_maintenance_date %}<span><i class="bi bi-calendar-check me-1"></i>Next: {{ r.next_maintenance_date.strftime('%d %b %Y') }}</span>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-clipboard-x" style="font-size:2.5rem;opacity:.3"></i>
+        <p>No maintenance records yet.</p>
+        <button class="btn-primary-sm" data-bs-toggle="modal" data-bs-target="#addMaintModal">Add First Record</button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Add Maintenance Modal -->
+<div class="modal fade" id="addMaintModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content modal-dark">
+      <div class="modal-header modal-header-dark">
+        <h5 class="modal-title"><i class="bi bi-tools me-2 text-green"></i>Add Maintenance Record</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('add_maintenance') }}" enctype="multipart/form-data">
+        <div class="modal-body">
+          <input type="hidden" name="tree_id" value="{{ tree.id }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-group-dark"><label>Maintenance Type <span class="required">*</span></label>
+                <select name="maintenance_type" class="select-dark" required>
+                  <option value="">Select…</option>
+                  {% for opt in ['Pruning','Fertilization','Pest Control','Watering','Soil Treatment','Disease Treatment','Health Inspection','Emergency Response','Other'] %}
+                  <option>{{ opt }}</option>{% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group-dark"><label>Health After</label>
+                <select name="health_after" class="select-dark">
+                  {% for s in ['Healthy','Moderate','Critical','Dead'] %}
+                  <option value="{{ s }}" {% if tree.health_status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Date Performed</label><input type="date" name="performed_date" class="input-dark"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Next Maintenance Date</label><input type="date" name="next_maintenance_date" class="input-dark"></div></div>
+            <div class="col-12"><div class="form-group-dark"><label>Description</label><textarea name="description" class="textarea-dark" rows="3" placeholder="Describe the work performed…"></textarea></div></div>
+            <div class="col-12"><div class="form-group-dark"><label>Photo (optional)</label><input type="file" name="maintenance_image" class="input-dark" accept="image/*"></div></div>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-dark">
+          <button type="button" class="btn-outline-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-primary-sm"><i class="bi bi-check-lg me-1"></i>Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function regenQR(treeId) {
+  const btn = document.getElementById('regenBtn');
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Regenerating…';
+  btn.disabled = true;
+  fetch(`/trees/${treeId}/regenerate-qr`, { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        // Update QR image without page reload
+        const img = document.getElementById('qrImg');
+        if (img.tagName === 'IMG') {
+          img.src = '/static/' + d.qr_path + '?v=' + Date.now();
+        }
+        document.getElementById('qrUrlText').textContent = d.qr_url;
+        showToast('QR regenerated! ' + d.qr_url, 'success');
+      } else {
+        showToast('Failed to regenerate QR.', 'danger');
+      }
+      btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Regenerate QR (fix URL)';
+      btn.disabled = false;
+    });
+}
+</script>
+{% endblock %}

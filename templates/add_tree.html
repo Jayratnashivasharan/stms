@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Add Tree — STMS{% endblock %}
+{% block page_title %}Add New Tree{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('tree_list') }}">Registry</a></li><li class="breadcrumb-item active">Add Tree</li>{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-dark">
+      <div class="card-dark-header"><div><h5 class="card-dark-title">Tree Information</h5><p class="card-dark-sub">A QR code will be automatically generated</p></div></div>
+      <form method="POST" enctype="multipart/form-data" id="addForm">
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-info-circle me-2"></i>Basic Info</div>
+          <div class="row g-3">
+            <div class="col-md-6"><div class="form-group-dark"><label>Common Name <span class="required">*</span></label><input type="text" name="common_name" class="input-dark" placeholder="e.g. Rain Tree" required></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Scientific Name</label><input type="text" name="scientific_name" class="input-dark" placeholder="e.g. Samanea saman"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Species / Family</label><input type="text" name="species" class="input-dark" placeholder="e.g. Fabaceae"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Health Status</label><select name="health_status" class="select-dark"><option>Healthy</option><option>Moderate</option><option>Critical</option><option>Dead</option></select></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-geo-alt me-2"></i>Location</div>
+          <div class="row g-3">
+            <div class="col-12"><div class="form-group-dark"><label>Location Description <span class="required">*</span></label><input type="text" name="location" class="input-dark" placeholder="e.g. Main Entrance, Block A" required></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Latitude</label><input type="number" name="latitude" step="any" class="input-dark" placeholder="3.1390"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Longitude</label><input type="number" name="longitude" step="any" class="input-dark" placeholder="101.6869"></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-rulers me-2"></i>Measurements</div>
+          <div class="row g-3">
+            <div class="col-md-4"><div class="form-group-dark"><label>Age (years)</label><input type="number" name="age_years" class="input-dark" placeholder="25" min="0"></div></div>
+            <div class="col-md-4"><div class="form-group-dark"><label>Height (m)</label><input type="number" name="height_m" step="0.1" class="input-dark" placeholder="12.5" min="0"></div></div>
+            <div class="col-md-4"><div class="form-group-dark"><label>Trunk Diameter (cm)</label><input type="number" name="diameter_cm" step="0.1" class="input-dark" placeholder="85" min="0"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Date Planted</label><input type="date" name="planted_date" class="input-dark"></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-journal-text me-2"></i>Notes</div>
+          <div class="form-group-dark"><textarea name="condition_notes" class="textarea-dark" rows="3" placeholder="Describe current condition…"></textarea></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-image me-2"></i>Tree Photo</div>
+          <div class="upload-zone" id="uz"><input type="file" name="image" id="imgIn" accept="image/*" class="upload-input"><div class="upload-prompt" id="up"><i class="bi bi-cloud-upload"></i><p>Drag & drop or <strong>click to browse</strong></p><small>PNG, JPG up to 16MB</small></div><img id="prev" class="image-preview" style="display:none" alt="Preview"></div>
+        </div>
+        <div class="form-actions">
+          <a href="{{ url_for('tree_list') }}" class="btn-outline-sm">Cancel</a>
+          <button type="submit" class="btn-primary-lg" id="sb"><i class="bi bi-plus-lg me-2"></i>Add Tree & Generate QR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-dark mb-4">
+      <div class="card-dark-header"><h5 class="card-dark-title"><i class="bi bi-qr-code me-2"></i>QR Code</h5></div>
+      <div class="qr-info-box"><div class="qr-placeholder"><i class="bi bi-qr-code"></i></div><p class="text-muted text-center small mt-2">QR code auto-generated after saving. It will encode your server's network address so it works on any device on the same network.</p></div>
+    </div>
+    <div class="card-dark">
+      <div class="card-dark-header"><h5 class="card-dark-title"><i class="bi bi-heart-pulse me-2"></i>Health Guide</h5></div>
+      <div class="p-3">
+        <div class="health-guide-item"><span class="health-badge health-healthy">Healthy</span><span class="small text-muted ms-2">No visible issues</span></div>
+        <div class="health-guide-item"><span class="health-badge health-moderate">Moderate</span><span class="small text-muted ms-2">Minor issues, monitor</span></div>
+        <div class="health-guide-item"><span class="health-badge health-critical">Critical</span><span class="small text-muted ms-2">Urgent attention needed</span></div>
+        <div class="health-guide-item"><span class="health-badge health-dead">Dead</span><span class="small text-muted ms-2">Removal pending</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const uz=document.getElementById('uz'),imgIn=document.getElementById('imgIn'),prev=document.getElementById('prev'),up=document.getElementById('up');
+uz.addEventListener('click',()=>imgIn.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');if(e.dataTransfer.files.length){imgIn.files=e.dataTransfer.files;showPrev(e.dataTransfer.files[0]);}});
+imgIn.addEventListener('change',e=>{if(e.target.files[0])showPrev(e.target.files[0]);});
+function showPrev(f){const r=new FileReader();r.onload=e=>{prev.src=e.target.result;prev.style.display='block';up.style.display='none';};r.readAsDataURL(f);}
+document.getElementById('addForm').addEventListener('submit',()=>{const b=document.getElementById('sb');b.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Saving…';b.disabled=true;showLoading();});
+</script>
+{% endblock %}

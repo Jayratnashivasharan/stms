@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ tree.tree_code }} — STMS{% endblock %}
+{% block page_title %}Edit Tree{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('tree_list') }}">Registry</a></li><li class="breadcrumb-item"><a href="{{ url_for('tree_detail',tree_id=tree.id) }}">{{ tree.tree_code }}</a></li><li class="breadcrumb-item active">Edit</li>{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-dark">
+      <div class="card-dark-header"><div><h5 class="card-dark-title">Edit: <span class="text-green">{{ tree.tree_code }}</span></h5><p class="card-dark-sub">Updated: {{ tree.updated_at.strftime('%d %b %Y') }}</p></div></div>
+      <form method="POST" enctype="multipart/form-data" id="ef">
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-info-circle me-2"></i>Basic Info</div>
+          <div class="row g-3">
+            <div class="col-md-6"><div class="form-group-dark"><label>Common Name <span class="required">*</span></label><input type="text" name="common_name" class="input-dark" value="{{ tree.common_name }}" required></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Scientific Name</label><input type="text" name="scientific_name" class="input-dark" value="{{ tree.scientific_name or '' }}"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Species</label><input type="text" name="species" class="input-dark" value="{{ tree.species or '' }}"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Health Status</label><select name="health_status" class="select-dark">{% for s in ['Healthy','Moderate','Critical','Dead'] %}<option value="{{ s }}" {% if tree.health_status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-geo-alt me-2"></i>Location</div>
+          <div class="row g-3">
+            <div class="col-12"><div class="form-group-dark"><label>Location <span class="required">*</span></label><input type="text" name="location" class="input-dark" value="{{ tree.location }}" required></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Latitude</label><input type="number" name="latitude" step="any" class="input-dark" value="{{ tree.latitude or '' }}"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Longitude</label><input type="number" name="longitude" step="any" class="input-dark" value="{{ tree.longitude or '' }}"></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-rulers me-2"></i>Measurements</div>
+          <div class="row g-3">
+            <div class="col-md-4"><div class="form-group-dark"><label>Age (years)</label><input type="number" name="age_years" class="input-dark" value="{{ tree.age_years or '' }}" min="0"></div></div>
+            <div class="col-md-4"><div class="form-group-dark"><label>Height (m)</label><input type="number" name="height_m" step="0.1" class="input-dark" value="{{ tree.height_m or '' }}" min="0"></div></div>
+            <div class="col-md-4"><div class="form-group-dark"><label>Diameter (cm)</label><input type="number" name="diameter_cm" step="0.1" class="input-dark" value="{{ tree.diameter_cm or '' }}" min="0"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Date Planted</label><input type="date" name="planted_date" class="input-dark" value="{{ tree.planted_date.strftime('%Y-%m-%d') if tree.planted_date else '' }}"></div></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-journal-text me-2"></i>Notes</div>
+          <div class="form-group-dark"><textarea name="condition_notes" class="textarea-dark" rows="3">{{ tree.condition_notes or '' }}</textarea></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title"><i class="bi bi-image me-2"></i>Update Photo</div>
+          {% if tree.image_path %}<div class="current-image mb-3"><label class="text-muted small">Current:</label><img src="{{ url_for('static',filename=tree.image_path) }}" class="current-img-preview" alt="Current"></div>{% endif %}
+          <div class="upload-zone" id="uz"><input type="file" name="image" id="imgIn" accept="image/*" class="upload-input"><div class="upload-prompt" id="up"><i class="bi bi-cloud-upload"></i><p>Upload new photo (optional)</p></div><img id="prev" class="image-preview" style="display:none"></div>
+        </div>
+        <div class="form-actions">
+          <a href="{{ url_for('tree_detail',tree_id=tree.id) }}" class="btn-outline-sm">Cancel</a>
+          <button type="submit" class="btn-primary-lg" id="sb"><i class="bi bi-check-lg me-2"></i>Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-dark">
+      <div class="card-dark-header"><h5 class="card-dark-title"><i class="bi bi-qr-code me-2"></i>QR Code</h5></div>
+      <div class="text-center p-3">
+        {% if tree.qr_code_path %}<img src="{{ url_for('static',filename=tree.qr_code_path) }}" class="qr-display" alt="QR">{% else %}<div class="qr-placeholder"><i class="bi bi-qr-code"></i></div>{% endif %}
+        <p class="text-muted small mt-2">{{ tree.tree_code }}</p>
+        <p class="text-muted" style="font-size:0.75rem;">QR will be regenerated when you save.</p>
+        <a href="{{ url_for('download_qr',tree_id=tree.id) }}" class="btn-primary-sm mt-2"><i class="bi bi-download me-1"></i>Download QR</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const uz=document.getElementById('uz'),imgIn=document.getElementById('imgIn'),prev=document.getElementById('prev'),up=document.getElementById('up');
+uz.addEventListener('click',()=>imgIn.click());
+imgIn.addEventListener('change',e=>{if(e.target.files[0]){const r=new FileReader();r.onload=e=>{prev.src=e.target.result;prev.style.display='block';up.style.display='none';};r.readAsDataURL(e.target.files[0]);}});
+document.getElementById('ef').addEventListener('submit',()=>{const b=document.getElementById('sb');b.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Saving…';b.disabled=true;showLoading();});
+</script>
+{% endblock %}

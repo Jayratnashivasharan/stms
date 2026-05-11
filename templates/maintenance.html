@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Maintenance — STMS{% endblock %}
+{% block page_title %}Maintenance Records{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Maintenance</li>{% endblock %}
+{% block content %}
+<div class="page-toolbar mb-4">
+  <span class="text-muted">Total: <strong>{{ records.total }}</strong> records</span>
+  <button class="btn-add-tree" data-bs-toggle="modal" data-bs-target="#addMaintModal"><i class="bi bi-plus-lg"></i> Add Record</button>
+</div>
+<div class="card-dark">
+  <div class="card-dark-header"><div><h5 class="card-dark-title">All Maintenance Records</h5><p class="card-dark-sub">Complete activity log</p></div></div>
+  <div class="table-responsive">
+    <table class="table-dark-custom">
+      <thead><tr><th>#</th><th>Tree</th><th>Type</th><th>Description</th><th>Health Change</th><th>Officer</th><th>Date</th><th>Next Due</th>{% if session.get('role')=='admin' %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for r in records.items %}
+        <tr>
+          <td><span class="text-muted">{{ loop.index + (records.page-1)*10 }}</span></td>
+          <td><a href="{{ url_for('tree_detail',tree_id=r.tree_id) }}" class="tree-link"><span class="code-badge">{{ r.tree.tree_code if r.tree else 'N/A' }}</span><span class="ms-1">{{ r.tree.common_name[:20] if r.tree else '—' }}</span></a></td>
+          <td><span class="maint-type-badge">{{ r.maintenance_type }}</span></td>
+          <td><span title="{{ r.description }}">{{ (r.description or '—')[:50] }}{% if r.description and r.description|length>50 %}…{% endif %}</span></td>
+          <td>{% if r.health_before and r.health_after %}<div class="d-flex align-items-center gap-1"><span class="health-badge health-{{ r.health_before.lower() }}" style="font-size:.7rem;padding:2px 8px">{{ r.health_before }}</span><i class="bi bi-arrow-right text-muted" style="font-size:.8rem"></i><span class="health-badge health-{{ r.health_after.lower() }}" style="font-size:.7rem;padding:2px 8px">{{ r.health_after }}</span></div>{% else %}—{% endif %}</td>
+          <td>{{ r.officer.full_name if r.officer else '—' }}</td>
+          <td>{{ r.performed_date.strftime('%d %b %Y') if r.performed_date else '—' }}</td>
+          <td>{{ r.next_maintenance_date.strftime('%d %b %Y') if r.next_maintenance_date else '—' }}</td>
+          {% if session.get('role')=='admin' %}<td><button onclick="delMaint({{ r.id }})" class="btn-icon-sm btn-icon-red"><i class="bi bi-trash"></i></button></td>{% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="empty-state"><p>No records yet.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if records.pages > 1 %}
+  <div class="pagination-wrapper">
+    <nav><ul class="pagination-custom">
+      {% if records.has_prev %}<li><a href="{{ url_for('maintenance_list',page=records.prev_num) }}">&laquo;</a></li>{% endif %}
+      {% for p in records.iter_pages() %}{% if p %}<li class="{% if p==records.page %}active{% endif %}"><a href="{{ url_for('maintenance_list',page=p) }}">{{ p }}</a></li>{% endif %}{% endfor %}
+      {% if records.has_next %}<li><a href="{{ url_for('maintenance_list',page=records.next_num) }}">&raquo;</a></li>{% endif %}
+    </ul></nav>
+    <div class="pagination-info">Page {{ records.page }} of {{ records.pages }}</div>
+  </div>
+  {% endif %}
+</div>
+<!-- Modal -->
+<div class="modal fade" id="addMaintModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content modal-dark">
+      <div class="modal-header modal-header-dark"><h5 class="modal-title"><i class="bi bi-tools me-2 text-green"></i>Add Maintenance Record</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <form method="POST" action="{{ url_for('add_maintenance') }}" enctype="multipart/form-data">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6"><div class="form-group-dark"><label>Tree <span class="required">*</span></label><select name="tree_id" class="select-dark" required><option value="">Choose tree…</option>{% for t in trees %}<option value="{{ t.id }}">{{ t.tree_code }} — {{ t.common_name }}</option>{% endfor %}</select></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Type <span class="required">*</span></label><select name="maintenance_type" class="select-dark" required><option value="">Select…</option>{% for o in ['Pruning','Fertilization','Pest Control','Watering','Soil Treatment','Disease Treatment','Health Inspection','Emergency Response','Other'] %}<option>{{ o }}</option>{% endfor %}</select></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Health After</label><select name="health_after" class="select-dark">{% for s in ['Healthy','Moderate','Critical','Dead'] %}<option>{{ s }}</option>{% endfor %}</select></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Date Performed</label><input type="date" name="performed_date" class="input-dark"></div></div>
+            <div class="col-md-6"><div class="form-group-dark"><label>Next Maintenance</label><input type="date" name="next_maintenance_date" class="input-dark"></div></div>
+            <div class="col-12"><div class="form-group-dark"><label>Description</label><textarea name="description" class="textarea-dark" rows="3" placeholder="Describe the work…"></textarea></div></div>
+            <div class="col-12"><div class="form-group-dark"><label>Photo</label><input type="file" name="maintenance_image" class="input-dark" accept="image/*"></div></div>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-dark"><button type="button" class="btn-outline-sm" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn-primary-sm">Save</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script>function delMaint(id){if(!confirm('Delete this record?'))return;fetch(`/maintenance/delete/${id}`,{method:'POST'}).then(r=>r.json()).then(d=>{if(d.success){showToast('Deleted.','success');location.reload();}});}</script>{% endblock %}

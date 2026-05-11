@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Tree Registry — STMS{% endblock %}
+{% block page_title %}Tree Registry{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Tree Registry</li>{% endblock %}
+{% block content %}
+<div class="page-toolbar mb-4">
+  <form method="GET" class="toolbar-search-form">
+    <div class="search-input-wrapper">
+      <i class="bi bi-search search-icon"></i>
+      <input type="text" name="search" value="{{ search }}" class="search-input" placeholder="Search trees…">
+    </div>
+    <select name="health" class="filter-select">
+      <option value="">All Status</option>
+      {% for s in ['Healthy','Moderate','Critical','Dead'] %}
+      <option value="{{ s }}" {% if health_filter==s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary-sm">Filter</button>
+    {% if search or health_filter %}<a href="{{ url_for('tree_list') }}" class="btn-outline-sm">Clear</a>{% endif %}
+  </form>
+  {% if session.get('role')=='admin' %}
+  <a href="{{ url_for('add_tree') }}" class="btn-add-tree"><i class="bi bi-plus-lg"></i> Add Tree</a>
+  {% endif %}
+</div>
+<div class="card-dark">
+  <div class="card-dark-header">
+    <div><h5 class="card-dark-title">All Trees</h5><p class="card-dark-sub">{{ trees.total }} records</p></div>
+  </div>
+  <div class="table-responsive">
+    <table class="table-dark-custom">
+      <thead><tr><th>Code</th><th>Name</th><th>Scientific Name</th><th>Location</th><th>Height</th><th>Age</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for t in trees.items %}
+        <tr data-tree-id="{{ t.id }}">
+          <td><span class="code-badge">{{ t.tree_code }}</span></td>
+          <td><div class="tree-name-cell"><div class="tree-icon-sm"><i class="bi bi-tree-fill"></i></div><strong>{{ t.common_name }}</strong></div></td>
+          <td><em class="text-muted">{{ t.scientific_name or '—' }}</em></td>
+          <td><small><i class="bi bi-geo-alt text-muted me-1"></i>{{ t.location[:35] }}{% if t.location|length>35 %}…{% endif %}</small></td>
+          <td>{{ t.height_m or '—' }} m</td>
+          <td>{{ t.age_years or '—' }} yr</td>
+          <td><span class="health-badge health-{{ t.health_status.lower() }}">{{ t.health_status }}</span></td>
+          <td>
+            <div class="action-btns">
+              <a href="{{ url_for('tree_detail', tree_id=t.id) }}" class="btn-icon-sm" title="View"><i class="bi bi-eye"></i></a>
+              {% if session.get('role')=='admin' %}
+              <a href="{{ url_for('edit_tree', tree_id=t.id) }}" class="btn-icon-sm btn-icon-blue" title="Edit"><i class="bi bi-pencil"></i></a>
+              <a href="{{ url_for('download_qr', tree_id=t.id) }}" class="btn-icon-sm btn-icon-purple" title="Download QR"><i class="bi bi-qr-code"></i></a>
+              <button onclick="delTree({{ t.id }},'{{ t.tree_code }}')" class="btn-icon-sm btn-icon-red" title="Delete"><i class="bi bi-trash"></i></button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-tree" style="font-size:2rem;opacity:.3"></i><p>No trees found.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if trees.pages > 1 %}
+  <div class="pagination-wrapper">
+    <nav><ul class="pagination-custom">
+      {% if trees.has_prev %}<li><a href="{{ url_for('tree_list',page=trees.prev_num,search=search,health=health_filter) }}">&laquo;</a></li>{% endif %}
+      {% for p in trees.iter_pages(left_edge=1,right_edge=1,left_current=2,right_current=2) %}
+        {% if p %}<li class="{% if p==trees.page %}active{% endif %}"><a href="{{ url_for('tree_list',page=p,search=search,health=health_filter) }}">{{ p }}</a></li>
+        {% else %}<li><span>…</span></li>{% endif %}
+      {% endfor %}
+      {% if trees.has_next %}<li><a href="{{ url_for('tree_list',page=trees.next_num,search=search,health=health_filter) }}">&raquo;</a></li>{% endif %}
+    </ul></nav>
+    <div class="pagination-info">{{ trees.items|length }} of {{ trees.total }}</div>
+  </div>
+  {% endif %}
+</div>
+<!-- Delete modal -->
+<div class="modal-overlay" id="delModal">
+  <div class="modal-box">
+    <div class="modal-icon-danger"><i class="bi bi-trash3-fill"></i></div>
+    <h4 class="modal-title">Delete Tree</h4>
+    <p class="modal-body-text">Delete tree <strong id="delCode"></strong>? This cannot be undone.</p>
+    <div class="modal-actions">
+      <button onclick="document.getElementById('delModal').classList.remove('active')" class="btn-outline-sm">Cancel</button>
+      <button onclick="confirmDel()" class="btn-danger-sm">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let delId=null;
+function delTree(id,code){ delId=id; document.getElementById('delCode').textContent=code; document.getElementById('delModal').classList.add('active'); }
+function confirmDel(){
+  if(!delId)return;
+  fetch(`/trees/delete/${delId}`,{method:'POST'}).then(r=>r.json()).then(d=>{
+    if(d.success){ showToast('Tree deleted.','success'); document.querySelector(`[data-tree-id="${delId}"]`)?.remove(); document.getElementById('delModal').classList.remove('active'); }
+  });
+}
+</script>
+{% endblock %}
